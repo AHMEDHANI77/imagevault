@@ -27,28 +27,34 @@ class VaultRepository(
     suspend fun importPhotos(uris: List<Uri>) = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         for (uri in uris) {
-            val rawBytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: continue
-            val mimeType = resolver.getType(uri) ?: "image/jpeg"
-            val displayName = queryDisplayName(uri) ?: "photo_${System.currentTimeMillis()}.jpg"
+            try {
+                val rawBytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: continue
+                val mimeType = resolver.getType(uri) ?: "image/jpeg"
+                val displayName = queryDisplayName(uri) ?: "photo_${System.currentTimeMillis()}.jpg"
 
-            val thumbBytes = createThumbnailBytes(rawBytes)
-            val id = UUID.randomUUID().toString()
-            val vaultFileName = "$id.vault"
-            val thumbFileName = "$id.thumb"
+                val thumbBytes = createThumbnailBytes(rawBytes)
+                val id = UUID.randomUUID().toString()
+                val vaultFileName = "$id.vault"
+                val thumbFileName = "$id.thumb"
 
-            storage.vaultFile(vaultFileName).writeBytes(VaultCrypto.encrypt(rawBytes))
-            storage.thumbFile(thumbFileName).writeBytes(VaultCrypto.encrypt(thumbBytes))
+                storage.vaultFile(vaultFileName).writeBytes(VaultCrypto.encrypt(rawBytes))
+                storage.thumbFile(thumbFileName).writeBytes(VaultCrypto.encrypt(thumbBytes))
 
-            dao.insert(
-                VaultItemEntity(
-                    displayName = displayName,
-                    mimeType = mimeType,
-                    sizeBytes = rawBytes.size.toLong(),
-                    createdAt = System.currentTimeMillis(),
-                    vaultFileName = vaultFileName,
-                    thumbFileName = thumbFileName
+                dao.insert(
+                    VaultItemEntity(
+                        displayName = displayName,
+                        mimeType = mimeType,
+                        sizeBytes = rawBytes.size.toLong(),
+                        createdAt = System.currentTimeMillis(),
+                        vaultFileName = vaultFileName,
+                        thumbFileName = thumbFileName
+                    )
                 )
-            )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Skip items the sender did not grant access to or that cannot be read.
+            }
         }
     }
 

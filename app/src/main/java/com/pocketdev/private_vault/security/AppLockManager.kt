@@ -12,11 +12,21 @@ object AppLockManager : DefaultLifecycleObserver {
     val isLocked: StateFlow<Boolean> = _isLocked.asStateFlow()
 
     private var initialized = false
+    private var skipNextStopLock = false
 
     fun init() {
         if (initialized) return
         initialized = true
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+    }
+
+    /**
+     * Call right before launching a system screen from inside the vault
+     * (photo picker, share chooser). The vault stays unlocked when the user
+     * comes back from that screen instead of asking for biometrics again.
+     */
+    fun expectExternalLaunch() {
+        skipNextStopLock = true
     }
 
     fun unlock() {
@@ -27,7 +37,16 @@ object AppLockManager : DefaultLifecycleObserver {
         _isLocked.value = true
     }
 
+    override fun onStart(owner: LifecycleOwner) {
+        // Any pending external launch has finished (or never caused a stop).
+        skipNextStopLock = false
+    }
+
     override fun onStop(owner: LifecycleOwner) {
+        if (skipNextStopLock) {
+            skipNextStopLock = false
+            return
+        }
         lock()
     }
 }

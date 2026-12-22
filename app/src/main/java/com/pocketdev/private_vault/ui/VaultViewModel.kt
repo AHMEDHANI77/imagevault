@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
@@ -28,8 +29,24 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val _isImporting = MutableStateFlow(false)
     val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
 
+    private val _pendingImports = MutableStateFlow<List<Uri>>(emptyList())
+    val pendingImports: StateFlow<List<Uri>> = _pendingImports.asStateFlow()
+
     init {
         repository.cleanupSharedTempFiles()
+    }
+
+    /** Photos shared into the app are kept here until the vault is unlocked. */
+    fun queueIncoming(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        _pendingImports.update { (it + uris).distinct() }
+    }
+
+    fun importPending() {
+        val pending = _pendingImports.value
+        if (pending.isEmpty()) return
+        _pendingImports.value = emptyList()
+        importPhotos(pending)
     }
 
     fun importPhotos(uris: List<Uri>) {

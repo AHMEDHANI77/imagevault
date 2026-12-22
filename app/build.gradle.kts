@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.pocketdev.private_vault"
     compileSdk = 36
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "com.pocketdev.private_vault"

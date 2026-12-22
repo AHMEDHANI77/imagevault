@@ -1,1 +1,3 @@
-<resources><string name="app_name">private vault</string></resources>
+<resources>
+    <string name="app_name">Private Vault</string>
+</resources>

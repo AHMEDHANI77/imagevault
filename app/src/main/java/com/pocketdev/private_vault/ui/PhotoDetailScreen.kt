@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import coil.compose.AsyncImage
 import com.pocketdev.private_vault.data.VaultItemEntity
+import com.pocketdev.private_vault.security.AppLockManager
 import com.pocketdev.private_vault.security.BiometricHelper
 import kotlinx.coroutines.launch
 
@@ -124,6 +125,7 @@ fun PhotoDetailScreen(
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
+                            AppLockManager.expectExternalLaunch()
                             context.startActivity(
                                 Intent.createChooser(sendIntent, "Share photo")
                             )
